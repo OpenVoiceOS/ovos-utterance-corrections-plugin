@@ -31,7 +31,7 @@ The workflow files in `.github/workflows/` call the shared workflows of `OpenVoi
 | :--- | :--- |
 | `build-tests.yml` | Builds the package, installs it with the `test` extra and runs `pytest tests` |
 | `coverage.yml` | Measures the coverage of `ovos_utterance_corrections_transformer` on `tests` |
-| `lint.yml` | Runs `ruff check`. The result does not block a merge |
+| `lint.yml` | Runs `ruff check`, which does not fail the job. Runs `actionlint` on the workflow files. A finding of `actionlint` fails the job |
 | `opm-check.yml` | Checks the plugin entry point |
 | `license_check.yml`, `pip_audit.yml` | Check the licenses and the known vulnerabilities of dependencies |
 | `repo-health.yml`, `release-preview.yml` | Read `version.py` |
@@ -46,4 +46,4 @@ The workflow files in `.github/workflows/` call the shared workflows of `OpenVoi
 
 - The tests construct the plugin, which reads the correction files of the user. Set `XDG_DATA_HOME` to an empty folder for a clean run.
 
-- The examples in the docs come from test assertions. Change both together.
+- The example table in `docs/corrections.md` and the Python example in `README.md` come from test assertions. Change the test and the example together.
