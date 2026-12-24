@@ -24,7 +24,7 @@ The tests of the repository assert each row.
 
 ```mermaid
 flowchart TD
-    A[STT utterances] --> B{Is the first utterance similar to a key in corrections.json?}
+    A[Utterances that reach the plugin] --> B{Is the first utterance similar to a key in corrections.json?}
     B -- yes --> C[Return only the value of that key]
     B -- no --> D[Apply regex_corrections.json to each utterance]
     D --> E[Apply word_corrections.json to each utterance]
@@ -45,7 +45,7 @@ Each key is a full sentence. Each value is the sentence that replaces it.
 }
 ```
 
-- The plugin compares only the first utterance with the keys. The first utterance is the first candidate from STT.
+- The plugin compares only the first utterance with the keys. The first utterance is the first item of the list that reaches the plugin. A transformer that runs before this plugin can change that item. See [Order among utterance transformers](configuration.md#order-among-utterance-transformers).
 
 - The measure is the Damerau-Levenshtein similarity, from 0 to 1. Text that is near a key also matches.
 
