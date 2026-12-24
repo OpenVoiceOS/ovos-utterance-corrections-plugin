@@ -25,7 +25,7 @@ python3 docs/check_examples.py
 
 ## CI
 
-The workflow files in `.github/workflows/` call the shared workflows of `OpenVoiceOS/gh-automations`.
+The workflow files in `.github/workflows/` call the shared workflows of `OpenVoiceOS/gh-automations`. The exception is `conventional-label.yml`, which adds labels to pull requests with the action `bcoe/conventional-release-labels`.
 
 | Workflow file | What it does |
 | :--- | :--- |
