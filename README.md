@@ -1,106 +1,99 @@
 # Utterance Corrections plugin
 
-This plugin provides tools to correct or adjust speech-to-text (STT) outputs for better intent matching or improved user experience.
+<!-- agent-hint
+covers: install, mycroft.conf keys, correction files, one Python example
+source: ovos_utterance_corrections_transformer/__init__.py, pyproject.toml, tests/test_plug.py
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-### Key Features:
-1. **"Secret Speech"**: Map random utterances to something else so you can furtively give orders to your assistant.
-2. **Shortcuts**: Map shorter utterances or slang to known utterances that trigger the correct intent.
-3. **Manual STT Fixes**: Correct common STT transcription errors you experimentally determined.
+This [OpenVoiceOS](https://github.com/OpenVoiceOS) utterance transformer plugin corrects speech-to-text (STT) output before intent matching. You write the corrections in JSON files.
 
----
+## Install
 
-## 1. Full Utterance Corrections
+```bash
+uv pip install ovos-utterance-corrections-plugin
+```
 
-This plugin checks a user-defined JSON file for **utterance fixes** at `~/.local/share/mycroft/corrections.json`.
+Run the command in the environment that runs ovos-core. Then restart ovos-core.
 
-**Fuzzy matching** is used to determine if an utterance matches a transcription. If similarity is greater than or equal to **85%**, the replacement is returned instead of the original transcription.
+The stable release on PyPI requires `ovos-plugin-manager` below 3.0.0. `ovos-plugin-manager` 3 is a prerelease. On a system that has it, use `uv pip install --prerelease=allow ovos-utterance-corrections-plugin`.
 
-### Example: `corrections.json`
+The plugin measures similarity with `rapidfuzz`, but does not declare it as a dependency. See [Similarity library](docs/configuration.md#similarity-library).
+
+## Configuration
+
+The default OVOS configuration loads the plugin. To change a setting, add this block to `mycroft.conf`:
+
 ```json
 {
-    "I hate open source": "I love open source",
-    "do the thing": "trigger protocol 404"
+  "utterance_transformers": {
+    "ovos-utterance-corrections-plugin": {},
+    "ovos-utterance-corrections": {
+      "thresh": 0.85,
+      "ignore_case": true
+    }
+  }
 }
 ```
 
-**Input**:  
-`"I hat open source"`  
+The two names are different:
 
-**Output**:  
-`"I love open source"`
+- `ovos-utterance-corrections-plugin` loads the plugin.
+- `ovos-utterance-corrections`, without `-plugin`, holds the settings.
 
----
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `thresh` | `0.85` | Minimum similarity, from 0 to 1, for a whole-utterance correction. |
+| `ignore_case` | `true` | When `true`, regex and word corrections ignore letter case. The whole-utterance comparison is always case-sensitive. |
 
-## 2. Word-Level Corrections
+## Correction files
 
-You can also define unconditional word-level replacements in `~/.local/share/mycroft/word_corrections.json`.  
+The plugin reads these files from `~/.local/share/mycroft/`. You create the files that you need.
 
-This is particularly useful when STT models repeatedly transcribe specific names or words incorrectly.
+| File | Effect |
+| :--- | :--- |
+| `corrections.json` | Replaces the whole utterance when it is similar to a key. |
+| `regex_corrections.json` | Replaces each match of a regular expression. |
+| `word_corrections.json` | Replaces whole words or phrases. |
 
-### Example: `word_corrections.json`
-```json
-{
-    "Jimmy Hendricks": "Jimi Hendrix",
-    "Eric Klapptern": "Eric Clapton",
-    "Eric Klappton": "Eric Clapton"
-}
+The plugin applies them in the order of this table. A whole-utterance correction stops the other two steps. It reads the files when it loads, so restart ovos-core after you change one.
+
+## Example
+
+This example sets the three tables in memory. It does not change your files.
+
+```python
+from ovos_utterance_corrections_transformer import UtteranceCorrectionsPlugin
+
+plugin = UtteranceCorrectionsPlugin()
+plugin.db = {}
+plugin.regex_db = {}
+plugin.words_db = {"test": "exam", "hello": "hi"}
+
+utterances, context = plugin.transform(["hello, this is a test"])
+print(utterances)
 ```
 
-**Input**:  
-`"I love Jimmy Hendricks"`  
-
-**Output**:  
-`"I love Jimi Hendrix"`
-
-
-> **use case**: whisper STT often does this mistake in it's transcriptions
-
----
-
-## 3. Regex-Based Corrections
-
-For more complex corrections, you can use **regular expressions** in `~/.local/share/mycroft/regex_corrections.json`.  
-
-This is useful for fixing consistent patterns in STT errors, such as replacing incorrect trigraphs.
-
-### Example: `regex_corrections.json`
-```json
-{
-    "\\bsh(\\w*)": "sch\\1"
-}
+```text
+['hi, this is a exam']
 ```
 
-### Explanation:
-- **`\\bsh(\\w*)`**: Matches words starting with `sh` at a word boundary.
-- **`sch\\1`**: Replaces `sh` with `sch` and appends the rest of the word.
+## Documentation
 
-### Example Usage:
-**Input**:  
-`"shalter is a switch"`  
+| Page | What you get there |
+| :--- | :--- |
+| [Corrections](docs/corrections.md) | The matching rules of the three files, with examples. |
+| [Loading and configuration](docs/configuration.md) | Disable the plugin, set the order, find the files, use it from Python. |
+| [Technical manual: utterance transformers](https://openvoiceos.github.io/beta-technical-manual/utterance-transformers/) | How OVOS runs utterance transformer plugins. |
 
-**Output**:  
-`"schalter is a switch"`
+## Related projects
 
-> **use case**: citrinet german model often does this mistake in it's transcriptions
+- [ovos-utterance-normalizer](https://github.com/OpenVoiceOS/ovos-utterance-normalizer) is an utterance transformer that normalizes the text of an utterance.
+- [ovos-dialog-normalizer-plugin](https://github.com/OpenVoiceOS/ovos-dialog-normalizer-plugin) normalizes dialog output.
+- [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager) defines the transformer plugin interface.
 
----
+## License
 
-## Configuration Paths
-
-| File                      | Purpose                               |
-|---------------------------|---------------------------------------|
-| `corrections.json`        | Full utterance replacements.          |
-| `word_corrections.json`   | Word-level replacements.              |
-| `regex_corrections.json`  | Regex-based pattern replacements.     |
-
-All correction files are stored under:  
-`~/.local/share/mycroft/`
-
----
-
-### Usage Scenarios
-- **Improve Intent Matching**: Ensure consistent STT output for accurate intent triggers.
-- **Fix Model-Specific Errors**: Handle recurring transcription mistakes in certain STT engines.
-- **Shortcut Commands**: Simplify complex commands with shorter phrases or slang.
-
-Let us know how you're using this plugin, and feel free to contribute regex examples to this README or new use cases! 🚀
+Apache-2.0. See [LICENSE](LICENSE).
